@@ -1,125 +1,43 @@
-# Canonicalization Leakage: How Canonical Representatives Confound Supervised Learning under Group Symmetry
+# One Representation or Thirty? Rank Evaluation under Changes of Representation
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19097226.svg)](https://doi.org/10.5281/zenodo.19097226)
+When a predictor gives several scores for the same object, ranking the means need not describe what happens when each object is shown once. The scripts below compare those evaluations on fixed predictions for 500 Boolean functions and 500 molecules. They also bound how much the expected rank correlation can change if the choices across rows are dependent.
 
-This repository contains the code, data, and trained models for diagnosing canonicalization leakage in symmetry-reduced datasets. We propose **CL-DIAG**, a diagnostic protocol that detects, localizes, and quantifies how models trained on canonical representatives exploit representation artifacts rather than learning invariant structure.
+The inputs are the stored predictions and targets. No training, GPU, chemical software or model weights are needed.
 
-## Key Results
+[Paper and version history](https://doi.org/10.5281/zenodo.19097225) · [Reproduction instructions](REPRODUCE.md)
 
-| Metric | Canonical | NPN-averaged | Note |
-|--------|-----------|--------------|------|
-| Spearman $r_s$ | 0.788 | 0.254 | 0% prediction consistency |
-| After 7× NPN augmentation | 0.786 | **0.777** | 14.2pp above invariant ceiling |
+## Reproduce the tables
 
-**Signal decomposition** of canonical performance ($r_s = 0.788$):
+Tested with Python 3.11.2, NumPy 1.24.2 and SciPy 1.10.1 on Linux. Use an empty working directory. Replace `/repo` by the checkout path and keep the data layout unchanged.
 
-| Component | $r_s$ | $\Delta$ |
-|-----------|-------|----------|
-| $S_\text{inv}$: Classical invariant signal | 0.635 | +0.072 |
-| $S_\text{neural}$: Neural invariant signal | 0.777 | +0.142 |
-| $L_\text{canon}$: Canonicalization leakage | 0.788 | +0.011 |
-
-**Matched-volume control** (all at 2× volume, 862K samples):
-
-| Condition | NPN-avg $r_s$ | Consistency |
-|-----------|---------------|-------------|
-| NPN augmentation | **0.728** | **38.8%** |
-| Noise augmentation | 0.691 | 0.0% |
-| Data duplication | 0.172 | 0.0% |
-
-## Quick Start
-
-```bash
-# 1. Install dependencies
-pip install -r requirements.txt
-
-# 2. Download the optimal5 dataset (Goucher, MIT License)
-#    See REPRODUCE.md for download instructions
-
-# 3. Prepare features from raw data
-cd src && python data_prep.py
-
-# 4. Train baseline MLP on canonical data
-python train_mlp.py
-
-# 5. Run NPN invariance test
-python npn_invariance_test.py
-
-# 6. Run contamination decomposition
-python npn_contamination_decomp.py
-
-# 7. Train with NPN augmentation (0×, 1×, 3×, 7×)
-python train_npn_augmented.py
-
-# 8. Run matched-volume control experiment
-python augmentation_control.py
-
-# 9. Save figure data and generate paper figures
-python save_fig1_predictions.py
-python generate_figures.py
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 -B /repo/src/rank_audit.py
+python3 -B /repo/src/rank_variance.py
+python3 -B /repo/src/coupling_bounds.py
+python3 -B /repo/src/exact_rank_bounds.py > exact_rank_bounds.json
 ```
 
-## Project Structure
+Leave assertions enabled. The reader checks the SHA-256 of each matrix. The first report `rank_results.json` is stored as [rank_audit.json](data/rank_audit.json). The other reports keep their names in [data](data). Last-bit differences in floating-point reports can depend on platform and library versions.
 
-```
-canonicalization-leakage/
-├── src/                    # NPN circuit experiment code
-│   ├── data_prep.py        # Feature extraction from raw truth tables
-│   ├── compute_measures.py # Boolean function measures (entropy, nonlinearity, etc.)
-│   ├── train_mlp.py        # Baseline MLP training
-│   ├── npn_invariance_test.py      # NPN invariance testing (CL-DIAG Step 2)
-│   ├── npn_contamination_decomp.py # Per-feature decomposition (CL-DIAG Step 3)
-│   ├── train_npn_augmented.py      # Augmentation sweep (CL-DIAG Step 4)
-│   ├── augmentation_control.py     # Matched-volume control (CL-DIAG Step 5)
-│   └── generate_figures.py         # Paper figure generation
-├── qm9-smiles/             # QM9 molecular property prediction (Section 5)
-│   ├── src/                # SMILES canonicalization experiment code
-│   ├── data/               # QM9 experiment results (JSON)
-│   └── configs/            # QM9 experiment configuration
-├── data/                   # NPN experiment results (JSON)
-├── figures/                # Paper figures (PDF)
-├── checkpoints/            # Trained model weights
-├── configs/                # Experiment configuration
-└── REPRODUCE.md            # Step-by-step reproduction guide
+- [Variance and paired comparisons](data/rank_variance.json) reports the 8,192 object resamples of the fixed-denominator statistic. The separate intervals from the first script use ordinary Spearman normalization.
+- [Pairwise assignments](data/coupling_bounds.json) use SciPy. [Integer checks](data/exact_rank_bounds.json) use a separate sorted matching rule with exact outward rounding. Intervals and minimum gaps in that file are in millionths.
+- The Boolean panel is [fig1_predictions.npz](data/fig1_predictions.npz). The seven molecular prediction files in [qm9-smiles/data](qm9-smiles/data) contain row indices, targets and model scores, not molecular structures. Column zero is designated. Each other position counts even if its value is repeated. The rows are matched by index and label, not by string identity.
+- The paper uses the six panels NPN, all, control_duplicate, control_noise, control_smiles_aug and 7x_augment. The two extra molecular files are included for comparison and identity checks. They do not increase the number of independent samples.
+
+Molecular targets derive from Ramakrishnan, Dral, Rupp and von Lilienfeld, [QM9](https://doi.org/10.1038/sdata.2014.22), [data record](https://doi.org/10.6084/m9.figshare.978904_D12), CC0. The repository license covers the project code. The underlying data retain their original terms.
+
+## Check the mathematical steps
+
+With elan installed, run the following in `src` using the pinned toolchain and package manifest.
+
+```sh
+lake exe cache get Mathlib.Tactic
+lake env lean --trust=0 RankChecks.lean
 ```
 
-## Dataset
+The [eight local lemmas](src/RankChecks.lean) cover pair exchanges and the algebra of ties. The variance decomposition and joint-distribution argument are proved in the article. No claim of full formalization is made.
 
-The NPN5 database (616,126 NPN equivalence classes of 5-input Boolean functions with exact minimum circuit sizes) is from:
+## Version note
 
-- **Source**: [Adam P. Goucher, Optimal Circuits for 5-input Boolean Functions](https://cp4space.hatsya.com/2019/05/28/five-input-boolean-circuits/)
-- **License**: MIT
-- **Size**: ~16 MB
-
-See `REPRODUCE.md` for download instructions.
-
-## Requirements
-
-- Python 3.10+
-- PyTorch 2.0+
-- NVIDIA GPU (RTX 3090 used in paper)
-- ~1 GB disk space
-- Total compute: < 4 GPU-hours
-
-## Citation
-
-```bibtex
-@misc{li2026canonicalization,
-  author    = {Li, Alex Chengyu},
-  title     = {Canonicalization Leakage: How Canonical Representatives
-               Confound Supervised Learning under Group Symmetry},
-  year      = {2026},
-  doi       = {10.5281/zenodo.19097226},
-  url       = {https://doi.org/10.5281/zenodo.19097226},
-  note      = {Preprint}
-}
-```
-
-## License
-
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
-
-## Acknowledgments
-
-Dataset from [Adam P. Goucher](https://cp4space.hatsya.com/) (MIT License).
-Circuit complexity values from Donald E. Knuth, *The Art of Computer Programming*.
+The article evaluates a fixed distribution of recorded presentations. It supersedes claims of inevitable leakage and of a uniquely identified training mechanism. [Earlier code and documentation](https://github.com/crabsatellite/canonicalization-leakage/tree/9f2b51225ed78ec3d06b037a44496a3360d25a2e) remain available.

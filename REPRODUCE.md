@@ -1,104 +1,33 @@
-# Reproduction Guide
+## Reproduce the tables
 
-Step-by-step instructions to reproduce all results from the paper.
+Tested with Python 3.11.2, NumPy 1.24.2 and SciPy 1.10.1 on Linux. Use an empty working directory. Replace `/repo` by the checkout path and keep the data layout unchanged.
 
-## Prerequisites
-
-- Python 3.10+
-- NVIDIA GPU with CUDA support (RTX 3090 used in paper)
-- ~1 GB disk space
-- ~4 GPU-hours total compute time
-
-```bash
-pip install -r requirements.txt
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 -B /repo/src/rank_audit.py
+python3 -B /repo/src/rank_variance.py
+python3 -B /repo/src/coupling_bounds.py
+python3 -B /repo/src/exact_rank_bounds.py > exact_rank_bounds.json
 ```
 
-## Stage 1: Data Preparation (~5 minutes)
+Leave assertions enabled. The reader checks the SHA-256 of each matrix. The first report `rank_results.json` is stored as [rank_audit.json](data/rank_audit.json). The other reports keep their names in [data](data). Last-bit differences in floating-point reports can depend on platform and library versions.
 
-### Download the optimal5 dataset
+- [Variance and paired comparisons](data/rank_variance.json) reports the 8,192 object resamples of the fixed-denominator statistic. The separate intervals from the first script use ordinary Spearman normalization.
+- [Pairwise assignments](data/coupling_bounds.json) use SciPy. [Integer checks](data/exact_rank_bounds.json) use a separate sorted matching rule with exact outward rounding. Intervals and minimum gaps in that file are in millionths.
+- The Boolean panel is [fig1_predictions.npz](data/fig1_predictions.npz). The seven molecular prediction files in [qm9-smiles/data](qm9-smiles/data) contain row indices, targets and model scores, not molecular structures. Column zero is designated. Each other position counts even if its value is repeated. The rows are matched by index and label, not by string identity.
+- The paper uses the six panels NPN, all, control_duplicate, control_noise, control_smiles_aug and 7x_augment. The two extra molecular files are included for comparison and identity checks. They do not increase the number of independent samples.
 
-The NPN5 database by Adam P. Goucher is available under MIT License:
+Molecular targets derive from Ramakrishnan, Dral, Rupp and von Lilienfeld, [QM9](https://doi.org/10.1038/sdata.2014.22), [data record](https://doi.org/10.6084/m9.figshare.978904_D12), CC0. The repository license covers the project code. The underlying data retain their original terms.
 
-```bash
-# Download from the original source
-git clone https://gitlab.com/apgoucher/optimal5.git data/optimal5
+## Check the mathematical steps
+
+With elan installed, run the following in `src` using the pinned toolchain and package manifest.
+
+```sh
+lake exe cache get Mathlib.Tactic
+lake env lean --trust=0 RankChecks.lean
 ```
 
-### Prepare features
+The [eight local lemmas](src/RankChecks.lean) cover pair exchanges and the algebra of ties. The variance decomposition and joint-distribution argument are proved in the article. No claim of full formalization is made.
 
-```bash
-cd src
-python data_prep.py
-```
-
-This extracts truth table bits, Fourier spectrum, and 10 measures for all 616,126 NPN classes. Output: `data/prepared.npz`.
-
-Verify: `python -c "import numpy as np; d = np.load('../data/prepared.npz'); print(f'Samples: {len(d[\"targets\"])}')"` should print `Samples: 616126`.
-
-## Stage 2: Baseline Training (~4 minutes)
-
-```bash
-python train_mlp.py
-```
-
-Expected: Spearman $r_s \approx 0.765$ on the canonical test set. Checkpoint saved to `checkpoints/`.
-
-## Stage 3: NPN Invariance Test (~5 minutes)
-
-```bash
-python npn_invariance_test.py
-```
-
-Expected: 0% prediction consistency across NPN transforms. Canonical $r_s \approx 0.788$ on the 500-function evaluation subset drops to $\approx 0.254$ when NPN-averaged.
-
-## Stage 4: Contamination Decomposition (~15 minutes)
-
-```bash
-python npn_contamination_decomp.py
-```
-
-Expected: Invariant measures show zero contamination (std = 0.000, consistency = 100%). Truth table bits are most contaminated (std $\approx 1.66$).
-
-## Stage 5: NPN Augmentation Sweep (~30 minutes)
-
-```bash
-python train_npn_augmented.py
-```
-
-Trains four models (0×, 1×, 3×, 7× augmentation). Expected: NPN-averaged $r_s$ increases monotonically from 0.254 to 0.777.
-
-## Stage 6: Matched-Volume Control (~10 minutes)
-
-```bash
-python augmentation_control.py
-```
-
-Expected: NPN augmentation ($r_s \approx 0.728$) strictly outperforms data duplication ($\approx 0.172$) and noise augmentation ($\approx 0.691$) at equal volume.
-
-## Stage 7: Save Figure Data and Generate Figures
-
-```bash
-python save_fig1_predictions.py
-python generate_figures.py
-```
-
-Produces 3 PDF figures in `figures/`.
-
-## Validation Criteria
-
-Results are valid if:
-1. NPN invariance test shows 0% consistency on the baseline model
-2. Invariant measures show zero NPN prediction std (0.000)
-3. NPN-averaged $r_s$ increases monotonically with augmentation level
-4. NPN augmentation outperforms both duplication and noise at matched volume
-5. The 7× augmented model achieves NPN-averaged $r_s > 0.635$ (the classical invariant ceiling)
-
-## Hardware Notes
-
-- **GPU**: Any CUDA-capable GPU with 8+ GB VRAM. Paper uses RTX 3090 24GB.
-- **Training times**: Scale linearly with augmentation level. 7× takes ~29 min on RTX 3090.
-- **Reproducibility**: Random seed is fixed. Results should match within rounding precision.
-
-## Pre-computed Results
-
-All experiment results are provided in `data/` as JSON files. Trained model checkpoints are in `checkpoints/`. These can be used to verify results without re-running experiments.
+[Historical experiment instructions](https://github.com/crabsatellite/canonicalization-leakage/tree/9f2b51225ed78ec3d06b037a44496a3360d25a2e/REPRODUCE.md) describe a different workflow.

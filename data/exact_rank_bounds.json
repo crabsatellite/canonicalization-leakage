@@ -1,0 +1,141 @@
+{
+  "small_cases": 811,
+  "panels": {
+    "npn": {
+      "n": 500,
+      "k": 30,
+      "pairs": 80196,
+      "numerators": [
+        -437553720,
+        726628149
+      ],
+      "denominator_squared": 1326430069258500000,
+      "overlap_count": 21,
+      "tie": "7/1247500",
+      "C_numerator": 30254730,
+      "C_denominator_squared": 1473811188065000,
+      "C_millionths": [
+        788083,
+        788084
+      ],
+      "outer_millionths": [
+        -379924,
+        630920
+      ]
+    },
+    "all": {
+      "n": 500,
+      "k": 30,
+      "pairs": 124654,
+      "numerators": [
+        1069261283,
+        1191149697
+      ],
+      "denominator_squared": 1562479475057100000,
+      "overlap_count": 16,
+      "tie": "4/935625",
+      "C_numerator": 38733756,
+      "C_denominator_squared": 1736088305619000,
+      "C_millionths": [
+        929616,
+        929617
+      ],
+      "outer_millionths": [
+        855410,
+        952931
+      ]
+    },
+    "control_duplicate": {
+      "n": 500,
+      "k": 30,
+      "pairs": 124654,
+      "numerators": [
+        1122503648,
+        1208731776
+      ],
+      "denominator_squared": 1562479475057100000,
+      "overlap_count": 8,
+      "tie": "2/935625",
+      "C_numerator": 39860054,
+      "C_denominator_squared": 1736088305619000,
+      "C_millionths": [
+        956647,
+        956648
+      ],
+      "outer_millionths": [
+        898006,
+        966994
+      ]
+    },
+    "control_noise": {
+      "n": 500,
+      "k": 30,
+      "pairs": 124654,
+      "numerators": [
+        1119339443,
+        1210499296
+      ],
+      "denominator_squared": 1562479475057100000,
+      "overlap_count": 7,
+      "tie": "7/3742500",
+      "C_numerator": 39954618,
+      "C_denominator_squared": 1736088305619000,
+      "C_millionths": [
+        958917,
+        958918
+      ],
+      "outer_millionths": [
+        895475,
+        968408
+      ]
+    },
+    "control_smiles_aug": {
+      "n": 500,
+      "k": 30,
+      "pairs": 124654,
+      "numerators": [
+        1157021606,
+        1209238137
+      ],
+      "denominator_squared": 1562479475057100000,
+      "overlap_count": 7,
+      "tie": "7/3742500",
+      "C_numerator": 39757424,
+      "C_denominator_squared": 1736088305619000,
+      "C_millionths": [
+        954184,
+        954185
+      ],
+      "outer_millionths": [
+        925621,
+        967399
+      ]
+    },
+    "7x_augment": {
+      "n": 500,
+      "k": 30,
+      "pairs": 124654,
+      "numerators": [
+        1208401570,
+        1223841554
+      ],
+      "denominator_squared": 1562479475057100000,
+      "overlap_count": 10,
+      "tie": "1/374250",
+      "C_numerator": 40608556,
+      "C_denominator_squared": 1736088305619000,
+      "C_millionths": [
+        974611,
+        974612
+      ],
+      "outer_millionths": [
+        966724,
+        979083
+      ]
+    }
+  },
+  "min_gap_millionths": [
+    157163,
+    13793
+  ]
+}
